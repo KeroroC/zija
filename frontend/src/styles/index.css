@@ -76,6 +76,14 @@ body::after {
   overflow: hidden;
 }
 
+html:has(.app-main .ledger), body:has(.app-main .ledger), #app:has(.app-main .ledger) {
+  min-width: 0;
+}
+
+.app-shell:has(.app-main .ledger) {
+  height: var(--ledger-height, 100dvh);
+}
+
 .app-sidebar {
   color: var(--zj-on-dark-100);
   background: var(--zj-pine-800);

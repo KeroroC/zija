@@ -34,6 +34,8 @@ services:
       ZIJA_AI_OLLAMA_BASE_URL: ${ZIJA_AI_OLLAMA_BASE_URL:-http://localhost:11434}
       ZIJA_AI_CHAT_MODEL: ${ZIJA_AI_CHAT_MODEL:-qwen2.5:7b}
       ZIJA_AI_EMBEDDING_MODEL: ${ZIJA_AI_EMBEDDING_MODEL:-qwen3-embedding:0.6b}
+      ZIJA_LEDGER_MODEL: ${ZIJA_LEDGER_MODEL:-}
+      ZIJA_LEDGER_SPEECH_URL: ${ZIJA_LEDGER_SPEECH_URL:-http://speech:8080/transcribe}
       ZIJA_LOG_PATH: /var/lib/zija/logs
       # 不给值：仅当 .env 设置时才传入，未设置时级别跟随 profile（开发 DEBUG / prod INFO）
       ZIJA_LOG_LEVEL:
@@ -44,6 +46,7 @@ services:
     volumes:
       - zija-files:/var/lib/zija/files
       - zija-logs:/var/lib/zija/logs
+    networks: [default, speech-only]
     logging:
       driver: json-file
       options:
@@ -62,6 +65,20 @@ services:
       timeout: 3s
       retries: 20
 
+  speech:
+    profiles: [speech]
+    build: ./deploy/speech
+    networks: [speech-only]
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - type: bind
+        source: ${ZIJA_LEDGER_SPEECH_MODEL_DIR:-./models/faster-whisper-small}
+        target: /model
+        read_only: true
+        bind:
+          create_host_path: false
+
   web:
     build:
       context: .
@@ -78,6 +95,11 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+
+networks:
+  default:
+  speech-only:
+    internal: true
 
 volumes:
   postgres-data:

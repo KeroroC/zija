@@ -2,6 +2,7 @@
 .github
 .superpowers
 .env
+models
 backups
 data
 backend/target

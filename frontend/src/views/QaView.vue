@@ -6,6 +6,7 @@
         <p class="page-subtitle">用自然语言查询物品、批次、库存位、位置、流水与提醒</p>
       </div>
       <div class="qa-readiness">
+        <el-button size="small" @click="ledgerOpen = true">查账</el-button>
         <p v-if="aiStatus" class="qa-ai-status" data-testid="qa-ai-status">
           <span
             :class="['zj-dot', aiStatus.available ? 'zj-dot-pine' : 'zj-dot-warn']"
@@ -23,6 +24,9 @@
       </div>
     </header>
 
+    <el-dialog v-model="ledgerOpen" title="查账" width="min(94%, var(--zj-width-ai-form))" destroy-on-close>
+      <LedgerAsk v-if="ledgerOpen" />
+    </el-dialog>
     <section class="qa-shell">
       <!-- 对话记录（仅当前浏览器会话，不存服务端） / 空状态 -->
       <div
@@ -398,6 +402,7 @@
 </template>
 
 <script setup lang="ts">
+import LedgerAsk from "./ledger/LedgerAsk.vue";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
@@ -428,6 +433,7 @@ import { ApiError } from "../api/http";
 import { AI_REQUEST_LIMITED } from "../types/errorCodes";
 
 const router = useRouter();
+const ledgerOpen = ref(false);
 const route = useRoute();
 const WAITING_ELAPSED_HINT_AFTER = 3;
 const JUMP_GROUP_PREVIEW = 3;

@@ -6,7 +6,8 @@
 
 知家是面向单个家庭、多位成员的私有化物品与库存管理系统。记录日常耐用品与消耗品的批次、位置与库存数量，所有变更以不可变流水作为事实来源，支持盘点、过期提醒、附件、报表与 CSV 导出，以及可选的家庭问答（本地 Ollama + pgvector）。
 
-- 模块化单体（Spring Modulith），11 个模块（含 `shared` 与 `ai`）
+- 模块化单体（Spring Modulith），12 个模块（含 `shared`、`ai` 与 `ledger`）
+- [家庭智能记账](docs/design/household-ledger.md)支持个人与家庭共享账本、手动记账、本地 AI 解析、收支统计及[可选语音转写](deploy/speech/README.md)
 - 单机 Docker Compose 私有部署（PostgreSQL 17 + pgvector）
 - 单容器腾讯云 CloudBase 云托管，免自建服务器
 - 备份、恢复，以及所有者账户恢复
@@ -225,7 +226,13 @@ make recover-owner
 - 家庭问答（可选）：只读，回答必须带依据；可查家庭事实，也可检索选定的知识来源（附件）
 - 文件完整性：`GET /api/v1/files/integrity-report`（仅 Owner）
 
-完整功能与领域术语见 [`CONTEXT.md`](CONTEXT.md)；AI 能力边界见 [`docs/design/ai-capabilities-spec.md`](docs/design/ai-capabilities-spec.md)。
+### 家庭记账
+
+打开「记账」或点击「记一笔」。首次使用默认进入个人账本，只有本人可以查看。启用本地 Ollama 后，输入「黄焖鸡米饭，21.5」即可记录一笔 21.50 元的饮食支出。输入「家庭买菜花了60」会记到家庭共享账本。信息不明确时会先追问，重复消费可确认后继续入账。查账可在记账页或家庭问答中使用「查账」入口。
+
+未启用 AI 时可手动录入。可用 `ZIJA_LEDGER_MODEL` 指定本地记账模型，留空时沿用聊天模型。按住说话需要浏览器授权麦克风、HTTPS 或 localhost 环境，以及[本地语音服务](deploy/speech/README.md)。账目、凭证和历史版本随数据库一起备份，请妥善保管备份文件。
+
+完整功能与领域术语见 [`CONTEXT.md`](CONTEXT.md)，AI 能力边界见 [`docs/design/ai-capabilities-spec.md`](docs/design/ai-capabilities-spec.md)。
 
 ---
 

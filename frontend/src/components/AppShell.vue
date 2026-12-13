@@ -21,6 +21,10 @@
           <el-icon><House /></el-icon>
           <span>首页</span>
         </el-menu-item>
+        <el-menu-item index="/ledger">
+          <el-icon><Notebook /></el-icon>
+          <span>记账</span>
+        </el-menu-item>
         <div class="nav-group-label">物品</div>
         <el-menu-item index="/items">
           <el-icon><Box /></el-icon>
@@ -86,6 +90,8 @@
           <span class="header-household" :title="householdName">{{ householdName }}</span>
         </div>
         <div class="header-right">
+          <el-button class="ledger-home" size="small" @click="router.push('/')">首页</el-button>
+          <el-button size="small" type="primary" @click="router.push('/ledger?quick=1')">记一笔</el-button>
           <el-dropdown trigger="click" @command="onInventoryCommand">
             <el-button size="small" type="primary" plain>
               库存操作<el-icon class="el-icon--right"><ArrowDown /></el-icon>
@@ -146,6 +152,7 @@ import { useRouter, useRoute } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
   House,
+  Notebook,
   Box,
   Files,
   Paperclip,
@@ -286,6 +293,18 @@ function routeQueryString(value: unknown): string {
 </script>
 
 <style scoped>
+.ledger-home { display: none; }
+@media (max-width: 1023px) {
+  .app-shell:has(.ledger) .ledger-home { display: inline-flex; }
+  .app-shell:has(.ledger) .header-context,
+  .app-shell:has(.ledger) .app-sidebar,
+  .app-shell:has(.ledger) .user-name,
+  .app-shell:has(.ledger) .user-caret { display: none; }
+  .app-shell:has(.ledger) .app-header { justify-content: center; padding: var(--zj-space-1); }
+  .app-shell:has(.ledger) .header-right { gap: var(--zj-space-1); }
+  .app-shell:has(.ledger) .header-right > .el-button { margin: 0; }
+  .app-shell:has(.ledger) .app-main { padding: var(--zj-space-2); }
+}
 /* 身份药丸：左侧首字母圆形 + 显示名 + 折叠箭头，hover 整圈描边变松绿 */
 .user-trigger {
   display: inline-flex;

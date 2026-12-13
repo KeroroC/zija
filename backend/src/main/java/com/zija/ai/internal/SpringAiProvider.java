@@ -4,6 +4,7 @@ import com.zija.ai.AiApi;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.ollama.api.OllamaApi;
+import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
@@ -87,10 +88,15 @@ class SpringAiProvider implements AiModelProvider, AiQaModelProvider {
 
     @Override
     public AiApi.ChatReply complete(AiApi.ChatRequest request, AiProviderConfiguration configuration) {
-        String content = chatClientBuilder.build()
-                .prompt(request.prompt())
-                .call()
-                .content();
+        var prompt = chatClientBuilder.build().prompt(request.prompt());
+        if (request.localJsonModel() != null) {
+            String model = request.localJsonModel().isBlank() ? modelNames.chatModel() : request.localJsonModel();
+            if (model.toLowerCase(java.util.Locale.ROOT).contains("cloud")) {
+                throw new AiProviderUnavailableException("local Ollama model required");
+            }
+            prompt.options(OllamaChatOptions.builder().model(model).format("json").temperature(0.0));
+        }
+        String content = prompt.call().content();
         return new AiApi.ChatReply(content == null ? "" : content);
     }
 

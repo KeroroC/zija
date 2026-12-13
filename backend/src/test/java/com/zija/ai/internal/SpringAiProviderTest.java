@@ -1,15 +1,22 @@
 package com.zija.ai.internal;
 
+import com.zija.ai.AiApi;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.ollama.api.OllamaApi;
+import org.springframework.ai.ollama.api.OllamaChatOptions;
+import org.mockito.ArgumentCaptor;
 
 import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -28,6 +35,32 @@ class SpringAiProviderTest {
 
     private static final AiProviderConfiguration CONFIG = new AiProviderConfiguration(
             "ollama", null, false, 60, 10, 4096, 4, 30);
+
+    @Test
+    void localJsonRequestPassesUnmodifiedPromptAndModelOptions() {
+        var model = mock(ChatModel.class);
+        when(model.getOptions()).thenReturn(OllamaChatOptions.builder().model(CHAT_MODEL).build());
+        when(model.call(org.mockito.ArgumentMatchers.any(Prompt.class)))
+                .thenReturn(new org.springframework.ai.chat.model.ChatResponse(List.of()));
+        var provider = new SpringAiProvider(ChatClient.builder(model), mock(EmbeddingModel.class),
+                mock(OllamaApi.class), new AiModelNames(CHAT_MODEL, EMBEDDING_MODEL));
+        var json = "{\"text\":\"打车38元\"}";
+        provider.complete(new AiApi.ChatRequest(json, "local:7b"), CONFIG);
+        var argument = ArgumentCaptor.forClass(Prompt.class);
+        verify(model).call(argument.capture());
+        assertThat(argument.getValue().getUserMessage().getText()).isEqualTo(json);
+        var options = (OllamaChatOptions) argument.getValue().getOptions();
+        assertThat(options.getModel()).isEqualTo("local:7b");
+        assertThat(options.getFormat()).isEqualTo("json");
+    }
+
+    @Test
+    void rejectsOllamaCloudModelEvenWhenConfiguredOnLocalServer() {
+        var provider = new SpringAiProvider(ChatClient.builder(mock(ChatModel.class)), mock(EmbeddingModel.class),
+                mock(OllamaApi.class), new AiModelNames("demo:cloud", EMBEDDING_MODEL));
+        assertThatThrownBy(() -> provider.complete(new AiApi.ChatRequest("test", ""), CONFIG))
+                .isInstanceOf(AiProviderUnavailableException.class);
+    }
 
     @Test
     void probeReportsAvailableWhenBothModelsAreListed() {

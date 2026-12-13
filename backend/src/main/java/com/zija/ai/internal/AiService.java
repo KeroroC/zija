@@ -60,6 +60,10 @@ class AiService implements AiApi {
     public ChatReply complete(ChatRequest request) {
         var configuration = settingsService.currentConfiguration();
         var provider = requireProvider(configuration);
+        if (request.localJsonModel() != null && (!"ollama".equals(provider.id())
+                || provider.requiresOutboundAccess())) {
+            throw new AiProviderUnavailableException("local Ollama required");
+        }
         var providerConfiguration = toProviderConfiguration(configuration);
         return invoke(() -> provider.complete(request, providerConfiguration), providerConfiguration,
                 AiRequestGuard.estimateTokens(request.prompt()));

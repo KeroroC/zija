@@ -40,7 +40,12 @@ public interface AiApi {
     ) {
     }
 
-    record ChatRequest(String prompt) {
+    /** A non-null localJsonModel requests JSON from local Ollama only. Blank uses the configured chat model. */
+    record ChatRequest(String prompt, String localJsonModel) {
+        public ChatRequest(String prompt) {
+            this(prompt, null);
+        }
+
         public ChatRequest {
             if (prompt == null || prompt.isBlank()) {
                 throw new IllegalArgumentException("prompt must not be blank");

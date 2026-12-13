@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zija.ledger.internal.persistence.LedgerMapper">
+    <!-- Serialize retries, edits and refund limits across all writers of one household. -->
+    <select id="lock" resultType="long" flushCache="true" useCache="false">
+        SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(#{householdId}::text, 14))
+    </select>
+
+    <sql id="visible">
+        household_id = #{scope.householdId}
+        AND (book = 'SHARED' OR account_id = #{scope.accountId})
+    </sql>
+    <sql id="columns">
+        id, version, household_id, book, account_id, batch_id, request_hash, batch_index,
+        actor_id, action, at, type, amount, description, category, entry_date AS date,
+        merchant, payment, note, tags,
+        <choose>
+            <when test="includeReceipt">receipt,</when>
+            <otherwise>NULL::text AS receipt,</otherwise>
+        </choose>
+        refund_of, receipt IS NOT NULL AS has_receipt
+    </sql>
+    <sql id="current">
+        SELECT DISTINCT ON (id) * FROM ledger_revision WHERE <include refid="visible"/>
+        AND book = #{book} ORDER BY id, version DESC
+    </sql>
+    <select id="range" resultType="com.zija.ledger.internal.persistence.LedgerRevision">
+        <bind name="includeReceipt" value="false"/>
+        SELECT <include refid="columns"/> FROM (<include refid="current"/>) latest
+        WHERE entry_date BETWEEN #{from} AND #{to}
+        ORDER BY entry_date DESC, at DESC, batch_index
+    </select>
+    <select id="history" resultType="com.zija.ledger.internal.persistence.LedgerRevision">
+        <bind name="includeReceipt" value="true"/>
+        SELECT <include refid="columns"/> FROM ledger_revision
+        WHERE <include refid="visible"/> AND id = #{id} ORDER BY version DESC
+    </select>
+    <select id="batch" resultType="com.zija.ledger.internal.persistence.LedgerRevision">
+        <bind name="includeReceipt" value="true"/>
+        SELECT <include refid="columns"/> FROM (
+            SELECT DISTINCT ON (id) * FROM ledger_revision
+            WHERE household_id = #{scope.householdId} AND account_id = #{scope.accountId}
+            AND batch_id = #{batchId}
+            <if test="original">AND version = 1</if>
+            ORDER BY id, version DESC
+        ) latest ORDER BY batch_index
+    </select>
+    <select id="duplicate" resultType="boolean">
+        <bind name="book" value="row.book"/>
+        SELECT EXISTS (SELECT 1 FROM (<include refid="current"/>) latest
+            WHERE action NOT IN ('DELETE','UNDO') AND description = #{row.description}
+            AND amount = #{row.amount} AND type = #{row.type}
+            AND at >= clock_timestamp() - INTERVAL '5 minutes')
+    </select>
+    <select id="refunded" resultType="java.math.BigDecimal">
+        SELECT COALESCE(sum(amount), 0) FROM (
+            SELECT DISTINCT ON (id) id, amount, refund_of, action FROM ledger_revision
+            WHERE <include refid="visible"/> ORDER BY id, version DESC
+        ) latest WHERE refund_of = #{original} AND id != #{exclude}
+        AND action NOT IN ('DELETE','UNDO')
+    </select>
+    <insert id="append">
+        INSERT INTO ledger_revision
+            (id, version, household_id, book, account_id, batch_id, request_hash, batch_index,
+             actor_id, action, type, amount, description, category, entry_date, merchant, payment,
+             note, tags, receipt, refund_of)
+        VALUES (#{id}, #{version}, #{householdId}, #{book}, #{accountId}, #{batchId}, #{requestHash},
+                #{batchIndex}, #{actorId}, #{action}, #{type}, #{amount}, #{description}, #{category},
+                #{date}, #{merchant}, #{payment}, #{note}, #{tags}, #{receipt}, #{refundOf})
+    </insert>
+    <select id="settings" resultType="com.zija.ledger.internal.persistence.LedgerMapper$Setting">
+        SELECT kind, name, value FROM ledger_setting WHERE household_id = #{scope.householdId}
+        AND ((scope_id = #{scope.accountId} AND (kind = 'DEFAULT' OR (kind = 'RULE' AND book = #{book})))
+        OR (kind = 'CATEGORY' AND book = #{book} AND scope_id =
+            CASE WHEN #{book} = 'SHARED' THEN #{scope.householdId} ELSE #{scope.accountId} END))
+        ORDER BY name
+    </select>
+    <insert id="set">
+        INSERT INTO ledger_setting VALUES (#{householdId}, #{scopeId}, #{book}, #{kind}, #{name}, #{value})
+        ON CONFLICT (household_id, scope_id, book, kind, name) DO UPDATE SET value = excluded.value
+    </insert>
+    <delete id="removeRule">
+        DELETE FROM ledger_setting WHERE household_id = #{scope.householdId} AND scope_id = #{scope.accountId}
+        AND book = #{book} AND kind = 'RULE' AND name = #{name}
+    </delete>
+</mapper>

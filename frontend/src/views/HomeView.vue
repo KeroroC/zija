@@ -66,6 +66,7 @@
 
     <section class="page-card quick-actions">
       <div class="section-title">快速操作</div>
+      <el-button @click="router.push('/ledger?quick=1')">记一笔</el-button>
       <el-button @click="goInventory('inbound')">入库</el-button>
       <el-button @click="goInventory('consume')">领用</el-button>
       <el-button @click="goInventory('stocktake')">盘点</el-button>

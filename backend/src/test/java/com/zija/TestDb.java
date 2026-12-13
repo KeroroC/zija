@@ -25,6 +25,8 @@ public final class TestDb {
      * 新增表后若忘记登记，{@code TestDbTableCoverageTest} 会失败。
      */
     private static final List<String> TABLES = List.of(
+            "ledger_revision",
+            "ledger_setting",
             // reporting 读模型与投影
             "reporting_stock_flat",
             "reporting_movement_flat",

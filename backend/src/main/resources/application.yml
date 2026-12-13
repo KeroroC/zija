@@ -132,6 +132,7 @@ logging:
     com.zija: ${ZIJA_LOG_LEVEL:DEBUG}
     # MyBatis SQL 语句与参数；排查时设 ZIJA_LOG_SQL_LEVEL=DEBUG
     sql: ${ZIJA_LOG_SQL_LEVEL:INFO}
+    sql.com.zija.ledger: "OFF"
 
 zija:
   log:
